@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>অ্যাডমিশন চেকার বুক</title>
+
+  <!-- Google Fonts: Hind Siliguri with clean system fallback for offline use -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      margin: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Ink Colors */
+    .ink-red {
+      color: #dc2626;
+    }
+
+    .ink-blue {
+      color: #1d4ed8;
+    }
+
+    /* Completed Chapter Strikethrough */
+    .chapter-done {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      text-decoration-color: #15803d;
+      opacity: 0.72;
+    }
+
+    /* Large, Easy-to-Tap Custom Checkbox */
+    .checker-box {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border: 2px solid #cbd5e1;
+      border-radius: 6px;
+      background-color: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+      vertical-align: middle;
+    }
+
+    .checker-box:active {
+      transform: scale(0.92);
+    }
+
+    .checker-box:checked {
+      background-color: #10b981;
+      border-color: #10b981;
+    }
+
+    .checker-box:checked::after {
+      content: '';
+      width: 6px;
+      height: 11px;
+      border: solid #ffffff;
+      border-width: 0 2.5px 2.5px 0;
+      transform: rotate(45deg);
+      margin-bottom: 2px;
+    }
+
+    /* Subtle green tint for completed rows */
+    .row-completed {
+      background-color: #ecfdf5;
+    }
+
+    /* Hide scrollbar on filter tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+
+  <!-- Minimal Sticky Top Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-3xl mx-auto px-3 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <h1 class="text-lg sm:text-xl font-bold text-slate-900 truncate">অ্যাডমিশন চেকার বুক</h1>
+        <span id="totalCounter" class="shrink-0 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+          ০/৫১
+        </span>
+      </div>
+
+      <button id="saveFileBtn" type="button" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 shadow-sm transition-all cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+        </svg>
+        <span>আপডেট ফাইল সেভ করুন</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-2.5 sm:px-4 pt-4 space-y-4">
+
+    <!-- Subject Filter Tabs -->
+    <nav class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" aria-label="বিষয় ফিল্টার">
+      <button data-filter="all" type="button" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors bg-slate-900 text-white shadow-sm">
+        সবগুলো
+      </button>
+      <button data-filter="physics" type="button" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
+        পদার্থবিজ্ঞান
+      </button>
+      <button data-filter="chemistry" type="button" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
+        রসায়ন
+      </button>
+      <button data-filter="math" type="button" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
+        গণিত
+      </button>
+    </nav>
+
+    <!-- Subject Tables Container -->
+    <div id="tablesContainer" class="space-y-5"></div>
+
+  </main>
+
+  <!-- Embedded State for Self-Saving Offline HTML -->
+  <script id="embedded-state" type="application/json">{"updatedAt":0,"checks":{}}</script>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'admission_checker_book_state_v2';
+
+      // Exact subject and chapter data
+      const SUBJECTS = [
+        {
+          id: 'physics',
+          name: 'পদার্থবিজ্ঞান',
+          chapters: [
+            { id: 'phy_01', name: 'ভৌত জগত ও পরিমাপ', color: 'blue' },
+            { id: 'phy_02', name: 'ভেক্টর', color: 'blue' },
+            { id: 'phy_03', name: 'গতিবিদ্যা', color: 'red' },
+            { id: 'phy_04', name: 'নিউটনিয়ান বলবিদ্যা', color: 'blue' },
+            { id: 'phy_05', name: 'কাজ, শক্তি ও ক্ষমতা', color: 'blue' },
+            { id: 'phy_06', name: 'মহাকর্ষ ও অভিকর্ষ', color: 'blue' },
+            { id: 'phy_07', name: 'পদার্থের গাঠনিক ধর্ম', color: 'blue' },
+            { id: 'phy_08', name: 'পর্যাবৃত্ত গতি', color: 'blue' },
+            { id: 'phy_09', name: 'তরঙ্গ', color: 'red' },
+            { id: 'phy_10', name: 'আদর্শ গ্যাস ও গ্যাসের গতিতত্ত্ব', color: 'blue' },
+            { id: 'phy_11', name: 'তাপগতিবিদ্যা', color: 'red' },
+            { id: 'phy_12', name: 'স্থির তড়িৎ', color: 'red' },
+            { id: 'phy_13', name: 'চল তড়িৎ', color: 'blue' },
+            { id: 'phy_14', name: 'তড়িৎ প্রবাহের চৌম্বক ক্রিয়া ও চুম্বকত্ব', color: 'red' },
+            { id: 'phy_15', name: 'তড়িৎ চৌম্বকীয় আবেশ ও পরিবর্তী প্রবাহ', color: 'red' },
+            { id: 'phy_16', name: 'জ্যামিতিক আলোকবিজ্ঞান', color: 'red' },
+            { id: 'phy_17', name: 'ভৌত আলোকবিজ্ঞান', color: 'red' },
+            { id: 'phy_18', name: 'আধুনিক পদার্থবিজ্ঞানের সূচনা', color: 'blue' },
+            { id: 'phy_19', name: 'পরমাণুর মডেল এবং নিউক্লিয়ার পদার্থবিজ্ঞান', color: 'blue' },
+            { id: 'phy_20', name: 'সেমিকন্ডাক্টর ও ইলেকট্রনিক্স', color: 'red' },
+            { id: 'phy_21', name: 'জ্যোতির্বিজ্ঞান', color: 'red' }
+          ]
+        },
+        {
+          id: 'chemistry',
+          name: 'রসায়ন',
+          chapters: [
+            { id: 'chem_01', name: 'ল্যাবরেটরির নিরাপদ ব্যবহার', color: 'blue' },
+            { id: 'chem_02', name: 'গুণগত রসায়ন', color: 'blue' },
+            { id: 'chem_03', name: 'মৌলের পর্যায়বৃত্ত ধর্ম ও রাসায়নিক বন্ধন', color: 'blue' },
+            { id: 'chem_04', name: 'রাসায়নিক পরিবর্তন', color: 'blue' },
+            { id: 'chem_05', name: 'কর্মমুখী রসায়ন', color: 'blue' },
+            { id: 'chem_06', name: 'পরিবেশ রসায়ন', color: 'blue' },
+            { id: 'chem_07', name: 'জৈব রসায়ন', color: 'blue' },
+            { id: 'chem_08', name: 'পরিমাণগত রসায়ন', color: 'blue' },
+            { id: 'chem_09', name: 'তড়িৎ রসায়ন', color: 'blue' },
+            { id: 'chem_10', name: 'অর্থনৈতিক রসায়ন', color: 'blue' }
+          ]
+        },
+        {
+          id: 'math',
+          name: 'গণিত',
+          chapters: [
+            { id: 'math_01', name: 'ম্যাট্রিক্স ও নির্ণায়ক', color: 'blue' },
+            { id: 'math_02', name: 'ভেক্টর', color: 'blue' },
+            { id: 'math_03', name: 'স্থানাঙ্ক ও সরলরেখা', color: 'blue' },
+            { id: 'math_04', name: 'বৃত্ত', color: 'red' },
+            { id: 'math_05', name: 'বিন্যাস ও সমাবেশ', color: 'red' },
+            { id: 'math_06', name: 'ত্রিকোণমিতিক অনুপাত', color: 'blue' },
+            { id: 'math_07', name: 'সংযুক্ত কোণের ত্রিকোণমিতিক অনুপাত', color: 'blue' },
+            { id: 'math_08', name: 'ফাংশন ও ফাংশনের লেখচিত্র', color: 'red' },
+            { id: 'math_09', name: 'অন্তরীকরণ', color: 'red' },
+            { id: 'math_10', name: 'যোগজীকরণ', color: 'red' },
+            { id: 'math_11', name: 'বাস্তব সংখ্যা ও অসমতা', color: 'red' },
+            { id: 'math_12', name: 'যোগাশ্রয়ী প্রোগ্রাম', color: 'red' },
+            { id: 'math_13', name: 'জটিল সংখ্যা', color: 'red' },
+            { id: 'math_14', name: 'বহুপদী ও বহুপদী সমীকরণ', color: 'red' },
+            { id: 'math_15', name: 'দ্বিপদী বিস্তৃতি', color: 'red' },
+            { id: 'math_16', name: 'কণিক', color: 'red' },
+            { id: 'math_17', name: 'বিপরীত ত্রিকোণমিতিক ফাংশন ও সমীকরণ', color: 'blue' },
+            { id: 'math_18', name: 'স্থিতিবিদ্যা', color: 'blue' },
+            { id: 'math_19', name: 'সমতলে চলমান বস্তুর গতি', color: 'blue' },
+            { id: 'math_20', name: 'বিস্তার পরিমাপ ও সম্ভাব্যতা', color: 'red' }
+          ]
+        }
+      ];
+
+      let activeFilter = 'all';
+      let appState = { updatedAt: 0, checks: {} };
+
+      // Convert numbers to Bengali digits
+      function toBn(num, padTwo = false) {
+        const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        let s = String(num);
+        if (padTwo && s.length === 1) s = '0' + s;
+        return s.replace(/\d/g, d => digits[Number(d)]);
+      }
+
+      // Load state from both embedded-state and localStorage, picking the newer one
+      function loadInitialState() {
+        let embedded = { updatedAt: 0, checks: {} };
+        let local = { updatedAt: 0, checks: {} };
+
+        try {
+          const el = document.getElementById('embedded-state');
+          if (el && el.textContent.trim()) {
+            const parsed = JSON.parse(el.textContent.trim());
+            if (parsed && typeof parsed === 'object') {
+              embedded = {
+                updatedAt: Number(parsed.updatedAt) || 0,
+                checks: parsed.checks && typeof parsed.checks === 'object' ? parsed.checks : {}
+              };
+            }
+          }
+        } catch (e) {}
+
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              local = {
+                updatedAt: Number(parsed.updatedAt) || 0,
+                checks: parsed.checks && typeof parsed.checks === 'object' ? parsed.checks : {}
+              };
+            }
+          }
+        } catch (e) {}
+
+        appState = local.updatedAt >= embedded.updatedAt ? local : embedded;
+      }
+
+      // Silently save state to localStorage
+      function saveSilent() {
+        appState.updatedAt = Date.now();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {}
+      }
+
+      function getChapterChecks(id) {
+        return appState.checks[id] || { theory: false, mix: false, cu: false };
+      }
+
+      function isCompleted(id) {
+        const c = getChapterChecks(id);
+        return Boolean(c.theory && c.mix && c.cu);
+      }
+
+      function updateCounters() {
+        let totalChapters = 0;
+        let totalDone = 0;
+
+        SUBJECTS.forEach(sub => {
+          let subDone = 0;
+          sub.chapters.forEach(ch => {
+            totalChapters++;
+            if (isCompleted(ch.id)) {
+              totalDone++;
+              subDone++;
+            }
+          });
+          const subBadge = document.getElementById(`count-${sub.id}`);
+          if (subBadge) {
+            subBadge.textContent = `${toBn(subDone)}/${toBn(sub.chapters.length)}`;
+          }
+        });
+
+        const totalEl = document.getElementById('totalCounter');
+        if (totalEl) {
+          totalEl.textContent = `${toBn(totalDone)}/${toBn(totalChapters)}`;
+        }
+      }
+
+      function renderTables() {
+        const container = document.getElementById('tablesContainer');
+        container.innerHTML = '';
+
+        const visibleSubjects = activeFilter === 'all'
+          ? SUBJECTS
+          : SUBJECTS.filter(s => s.id === activeFilter);
+
+        visibleSubjects.forEach(sub => {
+          let subDone = 0;
+          sub.chapters.forEach(ch => {
+            if (isCompleted(ch.id)) subDone++;
+          });
+
+          const section = document.createElement('section');
+          section.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden';
+
+          section.innerHTML = `
+            <div class="px-3.5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">${sub.name}</h2>
+              <span id="count-${sub.id}" class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200">
+                ${toBn(subDone)}/${toBn(sub.chapters.length)}
+              </span>
+            </div>
+
+            <table class="w-full table-fixed border-collapse">
+              <thead>
+                <tr class="bg-slate-100/80 text-slate-700 text-[11px] sm:text-xs border-b border-slate-200">
+                  <th class="py-2.5 px-1 text-center font-bold w-9 sm:w-12 border-r border-slate-200">ক্রম</th>
+                  <th class="py-2.5 px-2 sm:px-3 text-left font-bold border-r border-slate-200">অধ্যায়ের নাম</th>
+                  <th class="py-2.5 px-1 text-center font-bold w-12 sm:w-20 border-r border-slate-200 leading-tight">থিওরি</th>
+                  <th class="py-2.5 px-1 text-center font-bold w-14 sm:w-24 border-r border-slate-200 leading-tight">Qn bank Mix</th>
+                  <th class="py-2.5 px-1 text-center font-bold w-14 sm:w-24 leading-tight">Qn bank Cu</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${sub.chapters.map((ch, idx) => {
+                  const c = getChapterChecks(ch.id);
+                  const done = Boolean(c.theory && c.mix && c.cu);
+                  const inkClass = ch.color === 'red' ? 'ink-red' : 'ink-blue';
+                  const rowClass = done ? 'row-completed' : 'hover:bg-slate-50/70';
+                  const textDoneClass = done ? 'chapter-done' : '';
+
+                  return `
+                    <tr id="row-${ch.id}" class="transition-colors ${rowClass}">
+                      <td class="py-2.5 px-1 text-center text-xs sm:text-sm font-semibold text-slate-500 border-r border-slate-200">
+                        ${toBn(idx + 1, true)}
+                      </td>
+                      <td class="py-2.5 px-2 sm:px-3 border-r border-slate-200 break-words">
+                        <span id="name-${ch.id}" class="font-semibold text-[13px] sm:text-base leading-snug ${inkClass} ${textDoneClass}">
+                          ${ch.name}
+                        </span>
+                      </td>
+                      <td class="py-2 px-1 text-center border-r border-slate-200">
+                        <label class="inline-flex items-center justify-center p-1 cursor-pointer">
+                          <input type="checkbox" class="checker-box" data-id="${ch.id}" data-field="theory" ${c.theory ? 'checked' : ''} aria-label="${ch.name} থিওরি" />
+                        </label>
+                      </td>
+                      <td class="py-2 px-1 text-center border-r border-slate-200">
+                        <label class="inline-flex items-center justify-center p-1 cursor-pointer">
+                          <input type="checkbox" class="checker-box" data-id="${ch.id}" data-field="mix" ${c.mix ? 'checked' : ''} aria-label="${ch.name} Qn bank Mix" />
+                        </label>
+                      </td>
+                      <td class="py-2 px-1 text-center">
+                        <label class="inline-flex items-center justify-center p-1 cursor-pointer">
+                          <input type="checkbox" class="checker-box" data-id="${ch.id}" data-field="cu" ${c.cu ? 'checked' : ''} aria-label="${ch.name} Qn bank Cu" />
+                        </label>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          `;
+
+          container.appendChild(section);
+        });
+      }
+
+      // Checkbox Change Handler
+      document.getElementById('tablesContainer').addEventListener('change', function (e) {
+        const target = e.target;
+        if (!target.classList.contains('checker-box')) return;
+
+        const id = target.dataset.id;
+        const field = target.dataset.field;
+
+        if (!appState.checks[id]) {
+          appState.checks[id] = { theory: false, mix: false, cu: false };
+        }
+        appState.checks[id][field] = target.checked;
+
+        const done = isCompleted(id);
+        const rowEl = document.getElementById(`row-${id}`);
+        const nameEl = document.getElementById(`name-${id}`);
+
+        if (rowEl && nameEl) {
+          if (done) {
+            rowEl.classList.add('row-completed');
+            rowEl.classList.remove('hover:bg-slate-50/70');
+            nameEl.classList.add('chapter-done');
+          } else {
+            rowEl.classList.remove('row-completed');
+            rowEl.classList.add('hover:bg-slate-50/70');
+            nameEl.classList.remove('chapter-done');
+          }
+        }
+
+        saveSilent();
+        updateCounters();
+      });
+
+      // Filter Tabs Handler
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.addEventListener('click', function () {
+          activeFilter = this.dataset.filter;
+          document.querySelectorAll('.filter-tab').forEach(b => {
+            b.className = 'filter-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+          });
+          this.className = 'filter-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors bg-slate-900 text-white shadow-sm';
+          renderTables();
+        });
+      });
+
+      // Self-Saving HTML Download Button
+      document.getElementById('saveFileBtn').addEventListener('click', function () {
+        saveSilent();
+
+        const docClone = document.documentElement.cloneNode(true);
+
+        // Update embedded state JSON inside the cloned HTML
+        const stateScript = docClone.querySelector('#embedded-state');
+        if (stateScript) {
+          stateScript.textContent = JSON.stringify(appState);
+        }
+
+        // Clear dynamically rendered tables in the clone so it initializes cleanly on next open
+        const clonedContainer = docClone.querySelector('#tablesContainer');
+        if (clonedContainer) {
+          clonedContainer.innerHTML = '';
+        }
+
+        const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'admission_checker_book.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      // Initialize
+      loadInitialState();
+      renderTables();
+      updateCounters();
+    })();
+  </script>
+</body>
+</html>
